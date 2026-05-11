@@ -619,6 +619,20 @@ public:
         }
     }
 
+    void readStatementBalanceHistory()
+    {
+        Q_ASSERT(m_reader->isStartElement() && (m_reader->name() == elementName(Element::Account::StatementBalanceHistory)));
+
+        while (m_reader->readNextStartElement()) {
+            if (m_reader->name() == elementName(Element::Account::StatementBalanceEntry)) {
+                const auto date = readDateAttribute(attributeName(Attribute::StatementBalance::Date));
+                const auto balance = MyMoneyMoney(readStringAttribute(attributeName(Attribute::StatementBalance::Amount)));
+                m_account.addStatementBalance(date, balance);
+            }
+            m_reader->skipCurrentElement();
+        }
+    }
+
     void readOnlineBanking()
     {
         Q_ASSERT(m_reader->isStartElement() && (m_reader->name() == elementName(Element::Account::OnlineBanking)));
@@ -700,6 +714,9 @@ public:
             } else if (tag == elementName(Element::Account::ReconciliationHistory)) {
                 haveNewReconciliationHistory = true;
                 readReconciliationHistory();
+
+            } else if (tag == elementName(Element::Account::StatementBalanceHistory)) {
+                readStatementBalanceHistory();
 
             } else {
                 m_reader->skipCurrentElement();

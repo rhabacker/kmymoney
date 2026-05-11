@@ -980,6 +980,18 @@ public:
         }
     }
 
+    LedgerViewSettings::OnlineBalanceDisplay showOnlineBalanceDisplay() const
+    {
+        switch (KMyMoneySettings::showOnlineBalanceDisplay()) {
+        case KMyMoneySettings::Off:
+            return LedgerViewSettings::OnlineBalanceDisplay::Off;
+        case KMyMoneySettings::Last:
+            return LedgerViewSettings::OnlineBalanceDisplay::Latest;
+        default:
+            return LedgerViewSettings::OnlineBalanceDisplay::All;
+        }
+    }
+
     /**
      * Create a new stock account as a copy of @a sourceStockAccountId in
      * the invesment account identified by @a parentInvestAccount.
@@ -3670,6 +3682,7 @@ void KMyMoneyApp::slotUpdateConfiguration(const QString& dialogName)
     ledgerViewSettings->setSortOrder(LedgerViewSettings::SortOrderReconcileInvest, KMyMoneySettings::sortReconcileView());
     ledgerViewSettings->setSortOrder(LedgerViewSettings::SortOrderSearch, KMyMoneySettings::sortSearchView());
     ledgerViewSettings->setShowReconciliationEntries(d->showReconciliationMarker());
+    ledgerViewSettings->setShowOnlineBalanceEntries(d->showOnlineBalanceDisplay());
     ledgerViewSettings->flushChanges();
 
     MyMoneyFile::instance()->journalModel()->resetRowHeightInformation();

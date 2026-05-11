@@ -101,6 +101,7 @@ void LedgerViewPage::initModel()
     d->specialItemFilter->setSourceModel(d->stateFilter);
     d->specialItemFilter->setSortRole(eMyMoney::Model::TransactionPostDateRole);
     d->specialItemFilter->setShowReconciliationEntries(viewSettings->showReconciliationEntries());
+    d->specialItemFilter->setShowOnlineBalanceEntries(viewSettings->showOnlineBalanceEntries());
 
     connect(d->ui->m_searchWidget, &KMMSearchWidget::closed, this, [&]() {
         d->clearFilter();
@@ -131,6 +132,7 @@ void LedgerViewPage::initModel()
         d->accountFilter->setHideTransactionsBefore(settings->hideTransactionsBefore());
         d->specialItemFilter->setHideReconciledTransactions(settings->hideReconciledTransactions());
         d->specialItemFilter->setShowReconciliationEntries(settings->showReconciliationEntries());
+        d->specialItemFilter->setShowOnlineBalanceEntries(settings->showOnlineBalanceEntries());
 
         // make sure sorting is updated
         const auto acc = MyMoneyFile::instance()->accountsModel()->itemById(d->accountId);
@@ -329,6 +331,7 @@ void LedgerViewPage::setAccount(const MyMoneyAccount& acc)
     d->accountFilter->setHideTransactionsBefore(settings->hideTransactionsBefore());
     d->specialItemFilter->setHideReconciledTransactions(settings->hideReconciledTransactions());
     d->specialItemFilter->setShowReconciliationEntries(settings->showReconciliationEntries());
+    d->specialItemFilter->setShowOnlineBalanceEntries(settings->showOnlineBalanceEntries());
 }
 
 void LedgerViewPage::showTransactionForm(bool show)

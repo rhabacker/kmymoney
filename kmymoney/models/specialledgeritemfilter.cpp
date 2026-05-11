@@ -50,6 +50,7 @@ public:
         : LedgerSortProxyModelPrivate(qq)
         , sourceModel(nullptr)
         , showReconciliationEntries(LedgerViewSettings::DontShowReconciliationHeader)
+        , showOnlineBalanceEntries(LedgerViewSettings::OnlineBalanceDisplay::Off)
         , filterBalanceMode(SpecialLedgerItemFilter::FilterBalanceNormal)
         , reconciliationFilterMode(false)
     {
@@ -270,9 +271,20 @@ public:
                 return idx.data(eMyMoney::Model::LastReconciliationRole).toBool() || idx.data(eMyMoney::Model::ReconciliationCurrentRole).toBool();
             }
 
-            // Depending on the setting we only show a subset
-            if (showReconciliationEntries != LedgerViewSettings::ShowAllReconciliationHeader) {
-                const auto filterHint = idx.data(eMyMoney::Model::ReconciliationFilterHintRole).value<eMyMoney::Model::ReconciliationFilterHint>();
+            const auto filterHint = idx.data(eMyMoney::Model::ReconciliationFilterHintRole).value<eMyMoney::Model::ReconciliationFilterHint>();
+
+            if (idx.data(eMyMoney::Model::ReconciliationTypeRole).value<ReconciliationEntry::Type>() == ReconciliationEntry::Type::StatementBalance) {
+                switch (showOnlineBalanceEntries) {
+                case LedgerViewSettings::OnlineBalanceDisplay::Off:
+                    return false;
+                case LedgerViewSettings::OnlineBalanceDisplay::Latest:
+                    if (filterHint == eMyMoney::Model::StdFilter)
+                        return false;
+                    break;
+                case LedgerViewSettings::OnlineBalanceDisplay::All:
+                    break;
+                }
+            } else if (showReconciliationEntries != LedgerViewSettings::ShowAllReconciliationHeader) {
                 switch (showReconciliationEntries) {
                 case LedgerViewSettings::DontShowReconciliationHeader:
                     if (filterHint != eMyMoney::Model::DontFilter) {
@@ -306,6 +318,13 @@ public:
             return true;
         }
 
+        case eMyMoney::Model::OnlineBalanceEntryRole: {
+            if (!isSortingByDate()) {
+                return false;
+            }
+            return showOnlineBalanceEntries != LedgerViewSettings::OnlineBalanceDisplay::Off;
+        }
+
         default:
             break;
         }
@@ -322,6 +341,7 @@ public:
     LedgerSortProxyModel* sourceModel;
     QTimer updateDelayTimer;
     LedgerViewSettings::ReconciliationHeader showReconciliationEntries;
+    LedgerViewSettings::OnlineBalanceDisplay showOnlineBalanceEntries;
     SpecialLedgerItemFilter::FilterBalanceMode filterBalanceMode;
     bool reconciliationFilterMode;
 };
@@ -453,6 +473,16 @@ void SpecialLedgerItemFilter::setShowReconciliationEntries(LedgerViewSettings::R
     }
 }
 
+void SpecialLedgerItemFilter::setShowOnlineBalanceEntries(LedgerViewSettings::OnlineBalanceDisplay show)
+{
+    Q_D(SpecialLedgerItemFilter);
+
+    if (d->showOnlineBalanceEntries != show) {
+        d->showOnlineBalanceEntries = show;
+        forceReload();
+    }
+}
+
 void SpecialLedgerItemFilter::doSortOnIdle()
 {
     Q_D(SpecialLedgerItemFilter);
@@ -474,14 +504,8 @@ bool SpecialLedgerItemFilter::filterAcceptsRow(int source_row, const QModelIndex
     switch (idx.data(eMyMoney::Model::BaseModelRole).value<eMyMoney::Model::Roles>()) {
     case eMyMoney::Model::SpecialDatesEntryRole:
     case eMyMoney::Model::ReconciliationEntryRole:
-        return const_cast<SpecialLedgerItemFilterPrivate*>(d)->filterAcceptsRow(idx, source_parent, sourceModel()->rowCount(source_parent));
-
     case eMyMoney::Model::OnlineBalanceEntryRole:
-        // Don't show online balance items if display is not sorted by date
-        if (!d->isSortingByDate()) {
-            return false;
-        }
-        break;
+        return const_cast<SpecialLedgerItemFilterPrivate*>(d)->filterAcceptsRow(idx, source_parent, sourceModel()->rowCount(source_parent));
 
     case eMyMoney::Model::SecurityAccountNameEntryRole:
         // Don't show online balance items if display is not sorted by date
