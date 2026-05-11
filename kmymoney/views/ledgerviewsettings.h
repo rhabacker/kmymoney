@@ -47,6 +47,12 @@ public:
         PreventReconciliationChangeByClick,
     } ReconciliationChangeByClick;
 
+    enum class OnlineBalanceDisplay {
+        Off,
+        Latest,
+        All,
+    };
+
     static LedgerViewSettings* instance();
     ~LedgerViewSettings();
 
@@ -59,6 +65,9 @@ public:
     QDate hideTransactionsBefore() const;
     LedgerSortOrder sortOrder(SortOrderType type) const;
     void flushChanges();
+
+    OnlineBalanceDisplay showOnlineBalanceEntries() const;
+    void setShowOnlineBalanceEntries(OnlineBalanceDisplay display);
 
 public Q_SLOTS:
     void setShowLedgerLens(bool show);

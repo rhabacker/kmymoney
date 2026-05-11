@@ -20,22 +20,23 @@
 // ----------------------------------------------------------------------------
 // QT Includes
 
-#include <QString>
+#include <QColor>
 #include <QDateTime>
-#include <QStringList>
+#include <QDebug>
+#include <QFile>
 #include <QIODevice>
-#include <QUrlQuery>
-#include <QSqlQuery>
+#include <QList>
+#include <QMap>
+#include <QRegularExpression>
 #include <QSqlDriver>
 #include <QSqlError>
-#include <QList>
+#include <QSqlQuery>
 #include <QSqlRecord>
-#include <QMap>
-#include <QFile>
-#include <QVariant>
-#include <QColor>
-#include <QDebug>
 #include <QStack>
+#include <QString>
+#include <QStringList>
+#include <QUrlQuery>
+#include <QVariant>
 
 // ----------------------------------------------------------------------------
 // KDE Includes
@@ -87,6 +88,77 @@
 #include "onlinejobsmodel.h"
 
 using namespace eMyMoney;
+
+// ----------------------------------------------------------------------------
+// The statement balance history of an account is kept as a map in
+// MyMoneyAccount and written to its own element by the XML plugin.
+// The SQL plugin stores it in the key value pairs of the account (key
+// "statementBalanceHistory", format "date:amount;date:amount;...", the same
+// layout the reconciliationHistory uses), which is also what older versions
+// wrote. The (de)serialization is done here and only here.
+
+static const QString statementBalanceHistoryKey = QStringLiteral("statementBalanceHistory");
+
+/**
+ * Returns the key value pairs to be written for @a account: the pairs
+ * of the account plus the serialized statement balance history.
+ * Entries that could not be parsed when reading are still in the account's
+ * pair and are written back unchanged so they don't get lost.
+ */
+inline QMap<QString, QString> accountPairsForStorage(const MyMoneyAccount& account)
+{
+    auto pairs = account.pairs();
+    QStringList entries;
+    const auto history = account.statementBalanceHistory();
+    for (auto it = history.cbegin(); it != history.cend(); ++it) {
+        entries << QStringLiteral("%1:%2").arg(it.key().toString(Qt::ISODate), it.value().toString());
+    }
+    const auto leftover = pairs.value(statementBalanceHistoryKey);
+    if (!leftover.isEmpty()) {
+        entries << leftover;
+    }
+
+    if (entries.isEmpty()) {
+        pairs.remove(statementBalanceHistoryKey);
+    } else {
+        pairs.insert(statementBalanceHistoryKey, entries.join(QLatin1Char(';')));
+    }
+    return pairs;
+}
+
+/**
+ * Moves the statement balance history from the key value pairs of @a account
+ * into the history of the account. Entries that cannot be parsed stay in the
+ * pair (see accountPairsForStorage()), the pair is removed if all entries
+ * could be moved. Call this right after the pairs have been set.
+ */
+inline void statementBalanceHistoryFromPairs(MyMoneyAccount& account)
+{
+    const auto value = account.value(statementBalanceHistoryKey);
+    if (value.isEmpty()) {
+        return;
+    }
+
+    static const QRegularExpression amountRe(QStringLiteral("^-?\\d+(/\\d+)?$"));
+    QStringList leftover;
+    const auto entries = value.split(QLatin1Char(';'), Qt::SkipEmptyParts);
+    for (const auto& entry : entries) {
+        const auto parts = entry.split(QLatin1Char(':'));
+        const auto date = (parts.count() == 2) ? QDate::fromString(parts[0], Qt::ISODate) : QDate();
+        if (date.isValid() && amountRe.match(parts[1]).hasMatch()) {
+            account.addStatementBalance(date, MyMoneyMoney(parts[1]));
+        } else {
+            qDebug() << "Invalid statementBalanceHistory entry" << entry << "of account" << account.id();
+            leftover << entry;
+        }
+    }
+
+    if (leftover.isEmpty()) {
+        account.deletePair(statementBalanceHistoryKey);
+    } else {
+        account.setValue(statementBalanceHistoryKey, leftover.join(QLatin1Char(';')));
+    }
+}
 
 #if 0
 class FilterFail
@@ -1116,9 +1188,9 @@ public:
             }
             transactionCountList << quint64(m_transactionCountMap[a.id()]);
 
-            //MMAccount inherits from KVPContainer AND has a KVPContainer member
-            //so handle both
-            pairs << a.pairs();
+            // MMAccount inherits from KVPContainer AND has a KVPContainer member
+            // so handle both. The statement balance history is added to the pairs.
+            pairs << accountPairsForStorage(a);
             onlineBankingPairs << a.onlineBankingSettings().pairs();
         }
 

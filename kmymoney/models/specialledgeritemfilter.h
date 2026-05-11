@@ -68,6 +68,8 @@ public:
      */
     void setShowReconciliationEntries(LedgerViewSettings::ReconciliationHeader show);
 
+    void setShowOnlineBalanceEntries(LedgerViewSettings::OnlineBalanceDisplay show);
+
     /**
      * Make sure to suppress multiple reconciliation headers following each other
      */

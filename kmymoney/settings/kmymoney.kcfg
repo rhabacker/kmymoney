@@ -318,6 +318,15 @@
      <choice name="All"/>
    </choices>
   </entry>
+  <entry name ="ShowOnlineBalanceDisplay" type="Enum">
+   <label>Show online balance entries with date and balance</label>
+   <default>Latest</default>
+   <choices>
+     <choice name="Off"/>
+     <choice name="Latest"/>
+     <choice name="All"/>
+   </choices>
+  </entry>
   <entry name="FiscalYearBegin" type="Int">
    <label>Starting month of the fiscal year</label>
    <default>0</default>

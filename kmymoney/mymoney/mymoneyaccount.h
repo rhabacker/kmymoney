@@ -678,6 +678,27 @@ public:
      */
     QMap<QDate, MyMoneyMoney> reconciliationHistory() const;
 
+    /**
+     * keeps a history record of a statement balance for this account on @a date
+     * with @a amount.
+     *
+     * @return @p true in case entry was added or changed, @p false otherwise
+     *         (also if @a date is not valid)
+     *
+     * @sa statementBalanceHistory()
+     */
+    bool addStatementBalance(const QDate& date, const MyMoneyMoney& amount);
+
+    /**
+     * Return the information about stored statement balance of the
+     * account.
+     *
+     * @return QMap with the statement balance history for the account
+     *
+     * @sa addStatementBalance()
+     */
+    QMap<QDate, MyMoneyMoney> statementBalanceHistory() const;
+
     MyMoneyMoney balanceFactor() const;
 
     /**

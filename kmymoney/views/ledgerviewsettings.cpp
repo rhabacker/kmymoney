@@ -29,6 +29,7 @@ public:
         , m_showAllSplits(false)
         , m_hideReconciledTransactions(false)
         , m_showReconciliationEntries(LedgerViewSettings::DontShowReconciliationHeader)
+        , m_showOnlineBalanceEntries(LedgerViewSettings::OnlineBalanceDisplay::Latest)
         , m_reconciliaionChangeByClick(LedgerViewSettings::AllowReconciliationChangeByClick)
     {
         m_settingsChangedTimer.setSingleShot(true);
@@ -48,6 +49,7 @@ public:
     bool m_showAllSplits;
     bool m_hideReconciledTransactions;
     LedgerViewSettings::ReconciliationHeader m_showReconciliationEntries;
+    LedgerViewSettings::OnlineBalanceDisplay m_showOnlineBalanceEntries;
     LedgerViewSettings::ReconciliationChangeByClick m_reconciliaionChangeByClick;
 };
 
@@ -149,6 +151,19 @@ void LedgerViewSettings::setShowReconciliationEntries(ReconciliationHeader showH
 {
     if (d->m_showReconciliationEntries != showHeader) {
         d->m_showReconciliationEntries = showHeader;
+        d->settingsChanged();
+    }
+}
+
+LedgerViewSettings::OnlineBalanceDisplay LedgerViewSettings::showOnlineBalanceEntries() const
+{
+    return d->m_showOnlineBalanceEntries;
+}
+
+void LedgerViewSettings::setShowOnlineBalanceEntries(OnlineBalanceDisplay display)
+{
+    if (d->m_showOnlineBalanceEntries != display) {
+        d->m_showOnlineBalanceEntries = display;
         d->settingsChanged();
     }
 }

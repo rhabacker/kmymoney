@@ -240,7 +240,8 @@ bool MyMoneyAccount::operator==(const MyMoneyAccount& right) const
             && (d->m_openingDate == d2->m_openingDate)
             && (d->m_parentAccount == d2->m_parentAccount)
             && (d->m_currencyId == d2->m_currencyId)
-            && (d->m_institution == d2->m_institution));
+            && (d->m_institution == d2->m_institution)
+            && (d->m_statementBalanceHistory == d2->m_statementBalanceHistory));
     // clang-format on
 }
 
@@ -637,6 +638,26 @@ QMap<QDate, MyMoneyMoney> MyMoneyAccount::reconciliationHistory() const
 {
     Q_D(const MyMoneyAccount);
     return d->m_reconciliationHistory;
+}
+
+QMap<QDate, MyMoneyMoney> MyMoneyAccount::statementBalanceHistory() const
+{
+    Q_D(const MyMoneyAccount);
+    return d->m_statementBalanceHistory;
+}
+
+bool MyMoneyAccount::addStatementBalance(const QDate& date, const MyMoneyMoney& amount)
+{
+    Q_D(MyMoneyAccount);
+
+    if (!date.isValid())
+        return false;
+
+    if (!d->m_statementBalanceHistory.contains(date) || d->m_statementBalanceHistory[date] != amount) {
+        d->m_statementBalanceHistory[date] = amount;
+        return true;
+    } else
+        return false;
 }
 
 /**
