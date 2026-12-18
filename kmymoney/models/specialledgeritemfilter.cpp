@@ -51,7 +51,6 @@ public:
         , sourceModel(nullptr)
         , showReconciliationEntries(LedgerViewSettings::DontShowReconciliationHeader)
         , filterBalanceMode(SpecialLedgerItemFilter::FilterBalanceNormal)
-        , lastWasReconciliationEntry(false)
         , reconciliationFilterMode(false)
     {
         updateDelayTimer.setSingleShot(true);
@@ -324,7 +323,6 @@ public:
     QTimer updateDelayTimer;
     LedgerViewSettings::ReconciliationHeader showReconciliationEntries;
     SpecialLedgerItemFilter::FilterBalanceMode filterBalanceMode;
-    bool lastWasReconciliationEntry;
     bool reconciliationFilterMode;
 };
 
