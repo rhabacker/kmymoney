@@ -389,6 +389,81 @@ void MyMoneyAccountTest::reconciliationHistory()
     QVERIFY(a.reconciliationHistory().count() == 2);
 }
 
+void MyMoneyAccountTest::reconciliationHistoryIsNotStoredInKvp()
+{
+    MyMoneyAccount a;
+
+    // an invalid date is rejected
+    QVERIFY(a.addReconciliation(QDate(), MyMoneyMoney(1, 1)) == false);
+    QVERIFY(a.reconciliationHistory().isEmpty());
+
+    QVERIFY(a.addReconciliation(QDate(2011, 1, 2), MyMoneyMoney(123, 100)) == true);
+    QCOMPARE(a.reconciliationHistory().count(), 1);
+
+    // the serialization is up to the storage plugins
+    QVERIFY(a.value(QLatin1String("reconciliationHistory")).isEmpty());
+    QVERIFY(a.pairs().isEmpty());
+}
+
+void MyMoneyAccountTest::addStatementBalance()
+{
+    MyMoneyAccount a;
+
+    QVERIFY(a.statementBalanceHistory().isEmpty());
+
+    // new entry
+    QVERIFY(a.addStatementBalance(QDate(2011, 1, 2), MyMoneyMoney(123, 100)) == true);
+    QCOMPARE(a.statementBalanceHistory().count(), 1);
+
+    // same entry again does not change anything
+    QVERIFY(a.addStatementBalance(QDate(2011, 1, 2), MyMoneyMoney(123, 100)) == false);
+    QCOMPARE(a.statementBalanceHistory().count(), 1);
+
+    // same date with a different balance replaces the entry
+    QVERIFY(a.addStatementBalance(QDate(2011, 1, 2), MyMoneyMoney(456, 100)) == true);
+    QCOMPARE(a.statementBalanceHistory().count(), 1);
+    QVERIFY(a.statementBalanceHistory().value(QDate(2011, 1, 2)) == MyMoneyMoney(456, 100));
+
+    // an invalid date is rejected
+    QVERIFY(a.addStatementBalance(QDate(), MyMoneyMoney(1, 1)) == false);
+    QCOMPARE(a.statementBalanceHistory().count(), 1);
+
+    // another date
+    QVERIFY(a.addStatementBalance(QDate(2011, 2, 1), MyMoneyMoney(-7, 5)) == true);
+    QCOMPARE(a.statementBalanceHistory().count(), 2);
+    QVERIFY(a.statementBalanceHistory().value(QDate(2011, 1, 2)) == MyMoneyMoney(456, 100));
+    QVERIFY(a.statementBalanceHistory().value(QDate(2011, 2, 1)) == MyMoneyMoney(-7, 5));
+
+    // the history is independent from the reconciliation history ...
+    QVERIFY(a.reconciliationHistory().isEmpty());
+    // ... and not stored in the KVP
+    QVERIFY(a.value(QLatin1String("statementBalanceHistory")).isEmpty());
+    QVERIFY(a.pairs().isEmpty());
+}
+
+void MyMoneyAccountTest::statementBalanceHistoryEquality()
+{
+    MyMoneyAccount a;
+    MyMoneyAccount b;
+    QVERIFY(a == b);
+
+    QVERIFY(a.addStatementBalance(QDate(2011, 1, 2), MyMoneyMoney(123, 100)));
+    QVERIFY(!(a == b));
+
+    QVERIFY(b.addStatementBalance(QDate(2011, 1, 2), MyMoneyMoney(123, 100)));
+    QVERIFY(a == b);
+
+    // a copy carries the history
+    MyMoneyAccount c(a);
+    QCOMPARE(c.statementBalanceHistory().count(), 1);
+    QVERIFY(c == a);
+
+    MyMoneyAccount d;
+    d = a;
+    QCOMPARE(d.statementBalanceHistory().count(), 1);
+    QVERIFY(d == a);
+}
+
 void MyMoneyAccountTest::testHasOnlineMapping()
 {
     MyMoneyAccount a;

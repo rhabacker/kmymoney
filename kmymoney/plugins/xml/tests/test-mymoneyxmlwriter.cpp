@@ -9,6 +9,7 @@
 #include "institutionsmodel.h"
 #include "mymoneyaccount.h"
 #include "mymoneyinstitution.h"
+#include "mymoneymoney.h"
 #include "mymoneypayee.h"
 #include "mymoneysecurity.h"
 #include "payeesmodel.h"
@@ -31,6 +32,7 @@
 // ----------------------------------------------------------------------------
 // Project Includes
 
+#include "../mymoneyxmlreader.h"
 #include "../mymoneyxmlwriter.h"
 #include "mymoneyfile.h"
 #include "mymoneyutils.h"
@@ -207,4 +209,80 @@ void MyMoneyXmlWriterTest::testWriteSkrooge()
     ft.commit();
 
     writeAndCompare(m_file, QLatin1String("testfile3.xml"));
+}
+
+void MyMoneyXmlWriterTest::testWriteHistories()
+{
+    MyMoneyFileTransaction ft;
+
+    m_file->setUser(MyMoneyPayee());
+    m_file->addCurrency(MyMoneySecurity("EUR"));
+    m_file->setBaseCurrency(MyMoneySecurity("EUR"));
+
+    MyMoneyAccount account("2-account");
+    account.setName("2-account");
+    account.setLastModified(QDate(2026, 5, 13));
+    account.setOpeningDate(QDate(1999, 1, 1));
+    account.setAccountType(eMyMoney::Account::Type::CreditCard);
+    account.setCurrencyId("EUR");
+    account.setParentAccountId(m_file->liability().id());
+    account.setValue("lastNumberUsed", "10");
+    account.setValue("lastStatementBalance", "-179/1");
+    QVERIFY(account.addReconciliation(QDate(2024, 1, 1), MyMoneyMoney(-123, 1)));
+    QVERIFY(account.addReconciliation(QDate(2024, 1, 2), MyMoneyMoney(321, 1)));
+    QVERIFY(account.addStatementBalance(QDate(2024, 1, 3), MyMoneyMoney(222, 1)));
+    QVERIFY(account.addStatementBalance(QDate(2024, 1, 4), MyMoneyMoney(-179, 1)));
+
+    QMap<QString, MyMoneyAccount> accountsMap;
+    accountsMap.insert(m_file->asset().id(), m_file->asset());
+    accountsMap.insert(m_file->liability().id(), m_file->liability());
+    accountsMap.insert(m_file->income().id(), m_file->income());
+    accountsMap.insert(m_file->expense().id(), m_file->expense());
+    accountsMap.insert(m_file->equity().id(), m_file->equity());
+    accountsMap.insert(account.id(), account);
+    m_file->accountsModel()->load(accountsMap);
+
+    ft.commit();
+
+    MyMoneyXmlWriter writer;
+    writer.setFile(m_file);
+    QByteArray data;
+    QBuffer out(&data);
+    QVERIFY(out.open(QIODevice::WriteOnly));
+    QVERIFY(writer.write(&out));
+    out.close();
+
+    // the histories have their own elements ...
+    QVERIFY(data.contains("<RECONCILIATIONS>"));
+    QVERIFY(data.contains("<RECONCILIATION date=\"2024-01-01\" value=\"-123/1\"/>"));
+    QVERIFY(data.contains("<RECONCILIATION date=\"2024-01-02\" value=\"321/1\"/>"));
+    QVERIFY(data.contains("<STATEMENTBALANCES>"));
+    QVERIFY(data.contains("<STATEMENTBALANCE date=\"2024-01-03\" value=\"222/1\"/>"));
+    QVERIFY(data.contains("<STATEMENTBALANCE date=\"2024-01-04\" value=\"-179/1\"/>"));
+    // ... and are not duplicated in the key value pairs, while the other pairs are kept
+    QVERIFY(!data.contains("key=\"reconciliationHistory\""));
+    QVERIFY(!data.contains("key=\"statementBalanceHistory\""));
+    QVERIFY(data.contains("<PAIR key=\"lastNumberUsed\" value=\"10\"/>"));
+    QVERIFY(data.contains("<PAIR key=\"lastStatementBalance\" value=\"-179/1\"/>"));
+
+    // read the file back
+    m_file->unload();
+    MyMoneyXmlReader reader;
+    reader.setFile(m_file);
+    QBuffer in(&data);
+    QVERIFY(in.open(QIODevice::ReadOnly));
+    QVERIFY(reader.read(&in));
+
+    const auto acc = m_file->account(QLatin1String("2-account"));
+    const auto reconciliations = acc.reconciliationHistory();
+    QCOMPARE(reconciliations.count(), 2);
+    QVERIFY(reconciliations.value(QDate(2024, 1, 1)) == MyMoneyMoney(-123, 1));
+    QVERIFY(reconciliations.value(QDate(2024, 1, 2)) == MyMoneyMoney(321, 1));
+    const auto statements = acc.statementBalanceHistory();
+    QCOMPARE(statements.count(), 2);
+    QVERIFY(statements.value(QDate(2024, 1, 3)) == MyMoneyMoney(222, 1));
+    QVERIFY(statements.value(QDate(2024, 1, 4)) == MyMoneyMoney(-179, 1));
+    QCOMPARE(acc.value(QLatin1String("lastNumberUsed")), QLatin1String("10"));
+    QVERIFY(acc.value(QLatin1String("reconciliationHistory")).isEmpty());
+    QVERIFY(acc.value(QLatin1String("statementBalanceHistory")).isEmpty());
 }

@@ -818,3 +818,49 @@ void MyMoneyXmlReaderTest::testReadOnlineJobs()
     QCOMPARE(ibanBic->bic(), QLatin1String("NASSDE55"));
     QCOMPARE(ibanBic->electronicIban(), QLatin1String("DE08154711081547110815"));
 }
+
+void MyMoneyXmlReaderTest::testReadStatementBalances()
+{
+    const QString data = QLatin1String(
+        "<ACCOUNTS>"
+        "<ACCOUNT currency=\"EUR\" description=\"\" id=\"AStd::Asset\" institution=\"\" lastmodified=\"\" lastreconciled=\"\" name=\"Asset\" number=\"\" "
+        "opened=\"\" parentaccount=\"\" type=\"9\">"
+        "<SUBACCOUNTS>"
+        "<SUBACCOUNT id=\"A000090\"/>"
+        "<SUBACCOUNT id=\"A000091\"/>"
+        "</SUBACCOUNTS>"
+        "</ACCOUNT>"
+
+        // account with statement balance history
+        "<ACCOUNT currency=\"EUR\" description=\"\" id=\"A000090\" institution=\"\" lastmodified=\"2024-01-04\" lastreconciled=\"\" "
+        "name=\"With history\" number=\"\" opened=\"2024-01-01\" parentaccount=\"AStd::Asset\" type=\"1\">"
+        "<STATEMENTBALANCES>"
+        "<STATEMENTBALANCE date=\"2024-01-03\" value=\"222/1\"/>"
+        "<STATEMENTBALANCE date=\"2024-01-04\" value=\"-179/1\"/>"
+        "</STATEMENTBALANCES>"
+        "<KEYVALUEPAIRS>"
+        "<PAIR key=\"lastImportedTransactionDate\" value=\"2024-01-04\"/>"
+        "<PAIR key=\"lastStatementBalance\" value=\"-179/1\"/>"
+        "</KEYVALUEPAIRS>"
+        "</ACCOUNT>"
+
+        // account without history
+        "<ACCOUNT currency=\"EUR\" description=\"\" id=\"A000091\" institution=\"\" lastmodified=\"2024-01-04\" lastreconciled=\"\" "
+        "name=\"Without history\" number=\"\" opened=\"2024-01-01\" parentaccount=\"AStd::Asset\" type=\"1\"/>"
+        "</ACCOUNTS>");
+
+    QCOMPARE(r->read(createFile(data)), true);
+
+    const auto acc1 = m_file->account(QLatin1String("A000090"));
+    const auto history = acc1.statementBalanceHistory();
+    QCOMPARE(history.count(), 2);
+    QCOMPARE(history.value(QDate(2024, 1, 3)).toDouble(), MyMoneyMoney(222, 1).toDouble());
+    QCOMPARE(history.value(QDate(2024, 1, 4)).toDouble(), MyMoneyMoney(-179, 1).toDouble());
+    // the other values of the account are not affected
+    QCOMPARE(acc1.value(QLatin1String("lastStatementBalance")), QLatin1String("-179/1"));
+    QCOMPARE(acc1.value(QLatin1String("lastImportedTransactionDate")), QLatin1String("2024-01-04"));
+    QVERIFY(acc1.value(QLatin1String("statementBalanceHistory")).isEmpty());
+
+    const auto acc2 = m_file->account(QLatin1String("A000091"));
+    QVERIFY(acc2.statementBalanceHistory().isEmpty());
+}
