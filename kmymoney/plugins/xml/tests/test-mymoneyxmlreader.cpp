@@ -124,6 +124,8 @@ QString MyMoneyXmlReaderTest::createAccountData() const
         "<RECONCILIATION date=\"2021-04-28\" value=\"2/50\"/>"
         "</RECONCILIATIONS>"
         "<KEYVALUEPAIRS>"
+        // older versions wrote the history in both places
+        "<PAIR key=\"reconciliationHistory\" value=\"2021-01-31:1/5;2021-04-28:2/50\"/>"
         "<PAIR key=\"PreferredAccount\" value=\"Yes\"/>"
         "<PAIR key=\"iban\" value=\"IBAN\"/>"
         "</KEYVALUEPAIRS>"
@@ -399,6 +401,9 @@ void MyMoneyXmlReaderTest::testReadAccounts()
     QCOMPARE(history.count(), 2);
     QCOMPARE(history.value(QDate(2021, 1, 31)).toDouble(), MyMoneyMoney(1, 5).toDouble());
     QCOMPARE(history.value(QDate(2021, 4, 28)).toDouble(), MyMoneyMoney(2, 50).toDouble());
+    // the history is not kept in the KVP anymore
+    QVERIFY(acc1.value(QLatin1String("reconciliationHistory")).isEmpty());
+    QCOMPARE(acc1.value(QLatin1String("PreferredAccount")), QLatin1String("Yes"));
 
     auto acc2 = m_file->account(QLatin1String("A000077"));
     QCOMPARE(acc2.name(), QLatin1String("Account Name 2"));
@@ -414,6 +419,8 @@ void MyMoneyXmlReaderTest::testReadAccounts()
     QCOMPARE(history.count(), 8);
     QCOMPARE(history.value(QDate(2014, 10, 2)).toDouble(), MyMoneyMoney(1, 5).toDouble());
     QCOMPARE(history.value(QDate(2022, 5, 5)).toDouble(), MyMoneyMoney(8, 5).toDouble());
+    // the legacy KVP entry has been converted
+    QVERIFY(acc2.value(QLatin1String("reconciliationHistory")).isEmpty());
 }
 
 void MyMoneyXmlReaderTest::testReadTransactions()
