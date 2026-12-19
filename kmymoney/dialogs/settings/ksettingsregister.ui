@@ -142,17 +142,17 @@
            <widget class="QComboBox" name="kcfg_ShowOnlineBalanceDisplay">
             <item>
              <property name="text">
-              <string>Do not show online balance entries</string>
+              <string>Do not show statement balance entries</string>
              </property>
             </item>
             <item>
              <property name="text">
-              <string>Show latest online balance entry</string>
+              <string>Show latest statement balance entry</string>
              </property>
             </item>
             <item>
              <property name="text">
-              <string>Show all online balance entries </string>
+              <string>Show all statement balance entries</string>
              </property>
             </item>
            </widget>
