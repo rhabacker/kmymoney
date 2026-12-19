@@ -155,6 +155,14 @@ bool OnlineBalanceProxyModel::filterAcceptsRow(int source_row, const QModelIndex
     if (idx.data(eMyMoney::Model::AccountIsFavoriteIndexRole).toBool() == true)
         return false;
 
+    // once statement balances have been recorded for the account, they
+    // (and the setting that controls them) replace the single entry which
+    // would only show the newest of them a second time
+    const auto accountId = idx.data(eMyMoney::Model::IdRole).toString();
+    if (!MyMoneyFile::instance()->accountsModel()->itemById(accountId).statementBalanceHistory().isEmpty()) {
+        return false;
+    }
+
     // don't show an online balance if there isn't any for the account
     const auto dateValue = idx.data(eMyMoney::Model::AccountOnlineBalanceDateRole);
     if (!dateValue.isValid()) {
