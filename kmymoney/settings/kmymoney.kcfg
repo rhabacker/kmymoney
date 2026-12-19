@@ -320,7 +320,7 @@
   </entry>
   <entry name ="ShowOnlineBalanceDisplay" type="Enum">
    <label>Show online balance entries with date and balance</label>
-   <default>All</default>
+   <default>Latest</default>
    <choices>
      <choice name="Off"/>
      <choice name="Latest"/>

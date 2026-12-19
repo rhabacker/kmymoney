@@ -29,7 +29,7 @@ public:
         , m_showAllSplits(false)
         , m_hideReconciledTransactions(false)
         , m_showReconciliationEntries(LedgerViewSettings::DontShowReconciliationHeader)
-        , m_showOnlineBalanceEntries(LedgerViewSettings::OnlineBalanceDisplay::Off)
+        , m_showOnlineBalanceEntries(LedgerViewSettings::OnlineBalanceDisplay::Latest)
         , m_reconciliaionChangeByClick(LedgerViewSettings::AllowReconciliationChangeByClick)
     {
         m_settingsChangedTimer.setSingleShot(true);
