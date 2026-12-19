@@ -619,6 +619,42 @@ public:
         }
     }
 
+    /**
+     * Older versions stored the reconciliation history in the KVP of the account
+     * as "date:amount;date:amount;...". Move it into the account. Entries which
+     * cannot be parsed stay in the pair so they don't get lost.
+     *
+     * @todo remove when files without the RECONCILIATIONS element
+     * don't need to be supported anymore
+     */
+    void readLegacyReconciliationHistory()
+    {
+        const auto key = QStringLiteral("reconciliationHistory");
+        const auto value = m_account.value(key);
+        if (value.isEmpty()) {
+            return;
+        }
+
+        QStringList leftover;
+        const auto entries = value.split(QLatin1Char(';'), Qt::SkipEmptyParts);
+        for (const auto& entry : entries) {
+            const auto parts = entry.split(QLatin1Char(':'));
+            const auto date = (parts.count() == 2) ? QDate::fromString(parts[0], Qt::ISODate) : QDate();
+            if (date.isValid()) {
+                m_account.addReconciliation(date, MyMoneyMoney(parts[1]));
+            } else {
+                qDebug() << "Invalid reconciliationHistory entry" << entry;
+                leftover << entry;
+            }
+        }
+
+        if (leftover.isEmpty()) {
+            m_account.deletePair(key);
+        } else {
+            m_account.setValue(key, leftover.join(QLatin1Char(';')));
+        }
+    }
+
     void readStatementBalanceHistory()
     {
         Q_ASSERT(m_reader->isStartElement() && (m_reader->name() == elementName(Element::Account::StatementBalanceHistory)));
@@ -724,11 +760,11 @@ public:
         }
 
         if (!haveNewReconciliationHistory) {
-            /// @todo remove old reconciliation history storage method
-            /// this part can be removed when the reconciliation
-            /// history is not stored in the KVP anymore
-            // force loading map in any case
-            m_account.reconciliationHistory();
+            readLegacyReconciliationHistory();
+        } else {
+            // files written by older versions contain the history in both places,
+            // the element is authoritative
+            m_account.deletePair(QStringLiteral("reconciliationHistory"));
         }
 
         // Up to and including version 4.6.6 the new account dialog stored the iban in the kvp-key "IBAN".

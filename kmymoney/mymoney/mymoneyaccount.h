@@ -647,26 +647,12 @@ public:
       * keeps a history record of a reconciliation for this account on @a date
       * with @a amount.
       *
-      * @return @p true in case entry was added, @p false otherwise
+      * @return @p true in case entry was added or changed, @p false
+      *         otherwise (e.g. if @a date is not valid)
       *
       * @sa reconciliationHistory()
       */
     bool addReconciliation(const QDate& date, const MyMoneyMoney& amount);
-
-    /**
-     * Return the information about stored reconciliations of the
-     * account.
-     *
-     * @return QMap with the reconciliation history for the account
-     *
-     * @sa addReconciliation()
-     *
-     * @note If the internal map is empty, the values will be
-     * loaded from the KVP with key "reconciliationHistory".
-     *
-     * @deprecated Use the const version instead.
-     */
-    QMap<QDate, MyMoneyMoney> reconciliationHistory();
 
     /**
      * Return the information about stored reconciliations of the
