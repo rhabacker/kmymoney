@@ -1744,7 +1744,9 @@ QMap<QString, MyMoneyAccount> MyMoneyStorageSql::fetchAccounts(const QStringList
     QHash<QString, MyMoneyKeyValueContainer> kvpResult = d->readKeyValuePairs("ACCOUNT", kvpAccountList);
     QHash<QString, MyMoneyKeyValueContainer>::const_iterator kvp_end = kvpResult.cend();
     for (QHash<QString, MyMoneyKeyValueContainer>::const_iterator it_kvp = kvpResult.cbegin(); it_kvp != kvp_end; ++it_kvp) {
-        accList[it_kvp.key()].setPairs(it_kvp.value().pairs());
+        auto& account = accList[it_kvp.key()];
+        account.setPairs(it_kvp.value().pairs());
+        statementBalanceHistoryFromPairs(account);
     }
 
     kvpResult = d->readKeyValuePairs("ONLINEBANKING", kvpAccountList);
