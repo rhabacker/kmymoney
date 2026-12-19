@@ -37,6 +37,9 @@ private Q_SLOTS:
     void specialAccountTypes_data();
     void addReconciliation();
     void reconciliationHistory();
+    void reconciliationHistoryIsNotStoredInKvp();
+    void addStatementBalance();
+    void statementBalanceHistoryEquality();
     void testHasOnlineMapping();
     void testBudgetOptions();
     void testBalanceFactor();

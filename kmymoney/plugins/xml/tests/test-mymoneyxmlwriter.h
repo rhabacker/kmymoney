@@ -36,6 +36,7 @@ private Q_SLOTS:
     void init();
     void testWriteFileInfo();
     void testWriteSkrooge();
+    void testWriteHistories();
 };
 
 #endif // MYMONEYXMLWRITER_TEST_H

@@ -60,6 +60,7 @@ private Q_SLOTS:
     void testReadPrices();
     void testReadBudgets();
     void testReadOnlineJobs();
+    void testReadStatementBalances();
 };
 
 #endif // MYMONEYXMLREADER_TEST_H
