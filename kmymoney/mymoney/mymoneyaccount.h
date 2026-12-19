@@ -678,13 +678,12 @@ public:
      */
     QMap<QDate, MyMoneyMoney> reconciliationHistory() const;
 
-    typedef QMap<QDate, MyMoneyMoney> StatementBalanceHistoryMap;
-
     /**
      * keeps a history record of a statement balance for this account on @a date
      * with @a amount.
      *
-     * @return @p true in case entry was added, @p false otherwise
+     * @return @p true in case entry was added or changed, @p false otherwise
+     *         (also if @a date is not valid)
      *
      * @sa statementBalanceHistory()
      */
@@ -697,9 +696,6 @@ public:
      * @return QMap with the statement balance history for the account
      *
      * @sa addStatementBalance()
-     *
-     * @note If the internal map is empty, the values will be
-     * loaded from the KVP with key "statementBalanceHistory".
      */
     QMap<QDate, MyMoneyMoney> statementBalanceHistory() const;
 

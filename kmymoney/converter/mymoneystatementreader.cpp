@@ -483,13 +483,12 @@ bool MyMoneyStatementReader::import(const MyMoneyStatement& _statement)
     const auto previousStatementEndDate = QDate::fromString(d->m_account.value("lastImportedTransactionDate"), Qt::ISODate);
     const auto previousStatementBalance = MyMoneyMoney(d->m_account.value("lastStatementBalance"));
 
-    // Update statement balance history
-    if (d->m_account.addStatementBalance(statementEndDate, statementBalance)) {
-        try {
-            MyMoneyFile::instance()->modifyAccount(d->m_account);
-        } catch (const MyMoneyException&) {
-            qDebug("Updating account in MyMoneyStatementReader::startImport failed");
-        }
+    // Update statement balance history, but only for a statement
+    // that has a date and a balance (the balance is auto calculated
+    // if the statement does not provide one)
+    bool accountChanged = false;
+    if (statementEndDate.isValid() && !statementBalance.isAutoCalc()) {
+        accountChanged = d->m_account.addStatementBalance(statementEndDate, statementBalance);
     }
 
     // in case balance or date differs
@@ -502,12 +501,15 @@ bool MyMoneyStatementReader::import(const MyMoneyStatement& _statement)
             } else {
                 d->m_account.deletePair("lastStatementBalance");
             }
+            accountChanged = true;
+        }
+    }
 
-            try {
-                MyMoneyFile::instance()->modifyAccount(d->m_account);
-            } catch (const MyMoneyException&) {
-                qDebug("Updating account in MyMoneyStatementReader::startImport failed");
-            }
+    if (accountChanged) {
+        try {
+            MyMoneyFile::instance()->modifyAccount(d->m_account);
+        } catch (const MyMoneyException&) {
+            qDebug("Updating account in MyMoneyStatementReader::import failed");
         }
     }
 
