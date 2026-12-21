@@ -367,6 +367,7 @@ void MyMoneyXmlWriterPrivate::writeAccount(const MyMoneyAccount& account)
 
     // Write statement balance history
     const auto statementBalanceHistory(account.statementBalanceHistory());
+    const auto statementBalanceTransactions(account.statementBalanceTransactionIds());
     if (!statementBalanceHistory.isEmpty()) {
         m_writer->writeStartElement(elementName(Element::Account::StatementBalanceHistory));
 
@@ -374,6 +375,10 @@ void MyMoneyXmlWriterPrivate::writeAccount(const MyMoneyAccount& account)
             m_writer->writeStartElement(elementName(Element::Account::StatementBalanceEntry));
             m_writer->writeAttribute(attributeName(Attribute::StatementBalance::Date), MyMoneyUtils::dateToIsoString(it.key()));
             m_writer->writeAttribute(attributeName(Attribute::StatementBalance::Amount), it.value().toString());
+            const auto transactionId = statementBalanceTransactions.value(it.key());
+            if (!transactionId.isEmpty()) {
+                m_writer->writeAttribute(attributeName(Attribute::StatementBalance::Transaction), transactionId);
+            }
             m_writer->writeEndElement();
         }
 

@@ -668,12 +668,37 @@ public:
      * keeps a history record of a statement balance for this account on @a date
      * with @a amount.
      *
+     * @param transactionId id of the last transaction of @a date that is covered by
+     *        the balance (see statementBalanceTransactionIds()), may be empty
      * @return @p true in case entry was added or changed, @p false otherwise
      *         (also if @a date is not valid)
      *
      * @sa statementBalanceHistory()
      */
-    bool addStatementBalance(const QDate& date, const MyMoneyMoney& amount);
+    bool addStatementBalance(const QDate& date, const MyMoneyMoney& amount, const QString& transactionId = QString());
+
+    /**
+     * Return the ids of the last transaction of the day, which was
+     * covered by the statement balance of that day.
+     *
+     * The statement balance history only knows the date of a statement
+     * but transactions entered later at the same day must not be
+     * shown before the balance. The ledger uses this id to place the
+     * balance behind the transactions that existed when it was recorded.
+     * The id is statementBalanceWithoutTransaction() if there was no
+     * transaction at that day. Statement balances without an entry
+     * are shown behind all transactions of the day.
+     *
+     * @sa addStatementBalance()
+     */
+    QMap<QDate, QString> statementBalanceTransactionIds() const;
+
+    /**
+     * Returns a value to be used as transaction id in addStatementBalance()
+     * if there was no transaction at the date of the statement.
+     * It sorts before all valid transaction ids.
+     */
+    static QString statementBalanceWithoutTransaction();
 
     /**
      * Return the information about stored statement balance of the

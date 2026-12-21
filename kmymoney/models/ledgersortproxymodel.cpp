@@ -87,6 +87,41 @@ bool LedgerSortProxyModel::lessThan(const QModelIndex& left, const QModelIndex& 
         return true;
     }
 
+    // A statement balance knows the last transaction of its day which it covers.
+    // It is shown after the transactions of that day up to this one and before the
+    // transactions entered later. This is only possible without contradicting the
+    // other sort criteria of the same day, if they do not reorder transactions
+    // regardless of their entry order.
+    // Returns 1 if @a balance is shown after @a transaction, -1 if it is shown
+    // before it and 0 if the position is not known (it is the end of the day then).
+    auto statementBalancePosition = [&](const QModelIndex& balance, const QModelIndex& transaction, const ColumnSortItem& currentItem) {
+        const auto markerId = balance.data(eMyMoney::Model::ReconciliationTransactionIdRole).toString();
+        if (markerId.isEmpty() || (currentItem.sortRole != eMyMoney::Model::TransactionPostDateRole)) {
+            return 0;
+        }
+        const auto transactionId = transaction.data(eMyMoney::Model::JournalTransactionIdRole).toString();
+        if (transactionId.isEmpty()) {
+            return 0;
+        }
+
+        bool afterCurrentItem = false;
+        for (const auto& item : d->ledgerSortOrder) {
+            if (afterCurrentItem) {
+                switch (item.sortRole) {
+                case eMyMoney::Model::SplitNumberRole:
+                case eMyMoney::Model::TransactionEntryDateRole:
+                case eMyMoney::Model::IdRole:
+                    break;
+                default:
+                    return 0;
+                }
+            } else if (item == currentItem) {
+                afterCurrentItem = true;
+            }
+        }
+        return (transactionId <= markerId) ? 1 : -1;
+    };
+
     // make sure that the online balance is the last entry of a day
     // and the date headers are the first
     for (const auto sortOrderItem : d->ledgerSortOrder) {
@@ -131,8 +166,16 @@ bool LedgerSortProxyModel::lessThan(const QModelIndex& left, const QModelIndex& 
                         if (d->reconciliationSorting && left.data(eMyMoney::Model::LastReconciliationRole).toBool()) {
                             return trueValue;
                         }
+                        const auto position = statementBalancePosition(left, right, sortOrderItem);
+                        if (position != 0) {
+                            return (position > 0) ? falseValue : trueValue;
+                        }
                         return falseValue;
                     } else if (d->isReconciliationModel(right)) {
+                        const auto position = statementBalancePosition(right, left, sortOrderItem);
+                        if (position != 0) {
+                            return (position > 0) ? trueValue : falseValue;
+                        }
                         return trueValue;
                     }
                     // if we get here, both are transaction entries

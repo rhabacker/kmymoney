@@ -23,6 +23,7 @@ private Q_SLOTS:
     void testFromPairs();
     void testFromPairsKeepsInvalidEntries();
     void testRoundTrip();
+    void testStatementBalanceTransactionId();
 };
 
 #endif // SQLHISTORYKVP_TEST_H

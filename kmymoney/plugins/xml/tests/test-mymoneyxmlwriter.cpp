@@ -231,7 +231,7 @@ void MyMoneyXmlWriterTest::testWriteHistories()
     QVERIFY(account.addReconciliation(QDate(2024, 1, 1), MyMoneyMoney(-123, 1)));
     QVERIFY(account.addReconciliation(QDate(2024, 1, 2), MyMoneyMoney(321, 1)));
     QVERIFY(account.addStatementBalance(QDate(2024, 1, 3), MyMoneyMoney(222, 1)));
-    QVERIFY(account.addStatementBalance(QDate(2024, 1, 4), MyMoneyMoney(-179, 1)));
+    QVERIFY(account.addStatementBalance(QDate(2024, 1, 4), MyMoneyMoney(-179, 1), QLatin1String("T000000000000000012")));
 
     QMap<QString, MyMoneyAccount> accountsMap;
     accountsMap.insert(m_file->asset().id(), m_file->asset());
@@ -258,7 +258,7 @@ void MyMoneyXmlWriterTest::testWriteHistories()
     QVERIFY(data.contains("<RECONCILIATION date=\"2024-01-02\" value=\"321/1\"/>"));
     QVERIFY(data.contains("<STATEMENTBALANCES>"));
     QVERIFY(data.contains("<STATEMENTBALANCE date=\"2024-01-03\" value=\"222/1\"/>"));
-    QVERIFY(data.contains("<STATEMENTBALANCE date=\"2024-01-04\" value=\"-179/1\"/>"));
+    QVERIFY(data.contains("<STATEMENTBALANCE date=\"2024-01-04\" value=\"-179/1\" transaction=\"T000000000000000012\"/>"));
     // ... and are not duplicated in the key value pairs, while the other pairs are kept
     QVERIFY(!data.contains("key=\"reconciliationHistory\""));
     QVERIFY(!data.contains("key=\"statementBalanceHistory\""));
@@ -282,6 +282,9 @@ void MyMoneyXmlWriterTest::testWriteHistories()
     QCOMPARE(statements.count(), 2);
     QVERIFY(statements.value(QDate(2024, 1, 3)) == MyMoneyMoney(222, 1));
     QVERIFY(statements.value(QDate(2024, 1, 4)) == MyMoneyMoney(-179, 1));
+    // the reference to the transaction is only written if there is one
+    QCOMPARE(acc.statementBalanceTransactionIds().count(), 1);
+    QCOMPARE(acc.statementBalanceTransactionIds().value(QDate(2024, 1, 4)), QLatin1String("T000000000000000012"));
     QCOMPARE(acc.value(QLatin1String("lastNumberUsed")), QLatin1String("10"));
     QVERIFY(acc.value(QLatin1String("reconciliationHistory")).isEmpty());
     QVERIFY(acc.value(QLatin1String("statementBalanceHistory")).isEmpty());

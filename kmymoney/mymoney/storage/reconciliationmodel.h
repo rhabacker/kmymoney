@@ -44,6 +44,7 @@ public:
         , m_filterHint(other.m_filterHint)
         , m_backgroundRole(other.m_backgroundRole)
         , m_type(other.m_type)
+        , m_transactionId(other.m_transactionId)
     {
     }
 
@@ -53,7 +54,8 @@ public:
                         const MyMoneyMoney& amount,
                         eMyMoney::Model::ReconciliationFilterHint filterHint,
                         bool inProgress = false,
-                        Type type = Type::Default)
+                        Type type = Type::Default,
+                        const QString& transactionId = QString())
         : m_id(id)
         , m_accountId(accountId)
         , m_amount(amount)
@@ -63,6 +65,7 @@ public:
         , m_filterHint(filterHint)
         , m_backgroundRole(KColorScheme::PositiveBackground)
         , m_type(type)
+        , m_transactionId(transactionId)
     {
     }
 
@@ -81,6 +84,13 @@ public:
     inline const Type& type() const
     {
         return m_type;
+    }
+    /**
+     * The id of the last transaction covered by a statement balance (if known)
+     */
+    inline const QString& transactionId() const
+    {
+        return m_transactionId;
     }
     inline const QDate& date() const
     {
@@ -133,6 +143,7 @@ private:
     eMyMoney::Model::ReconciliationFilterHint m_filterHint; ///< hint for filtering records
     KColorScheme::BackgroundRole m_backgroundRole; ///< background color control
     Type m_type;
+    QString m_transactionId;
 };
 Q_DECLARE_METATYPE(ReconciliationEntry::Type);
 

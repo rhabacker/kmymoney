@@ -3930,6 +3930,75 @@ QStringList MyMoneyFile::consistencyCheck()
         }
     }
 
+    // Statement balances without a reference to a transaction are shown behind all transactions
+    // of their day. If transactions have been entered later at the same day, this is not correct.
+    // In case the balance matches the balance of the account after a part of the transactions
+    // of that day, the last of these transactions is assigned to the statement balance.
+    {
+        QList<MyMoneyAccount> statementAccounts;
+        accountList(statementAccounts);
+        for (const auto& statementAccount : std::as_const(statementAccounts)) {
+            const auto history = statementAccount.statementBalanceHistory();
+            if (history.isEmpty()) {
+                continue;
+            }
+
+            auto account = statementAccount;
+            const auto transactionIds = statementAccount.statementBalanceTransactionIds();
+            bool accountChanged = false;
+            for (auto it = history.cbegin(); it != history.cend(); ++it) {
+                if (!transactionIds.value(it.key()).isEmpty()) {
+                    continue;
+                }
+
+                // collect the effect of the transactions of that day on this account in the order of their creation
+                MyMoneyTransactionFilter filter(account.id());
+                filter.setDateFilter(it.key(), it.key());
+                QList<MyMoneyTransaction> transactionsOfDay;
+                transactionList(transactionsOfDay, filter);
+                QMap<QString, MyMoneyMoney> sharesByTransaction;
+                for (const auto& transaction : std::as_const(transactionsOfDay)) {
+                    const auto splits = transaction.splits();
+                    for (const auto& split : splits) {
+                        if (split.accountId() == account.id()) {
+                            sharesByTransaction[transaction.id()] += split.shares();
+                        }
+                    }
+                }
+                if (sharesByTransaction.isEmpty()) {
+                    continue;
+                }
+
+                // nothing to do if the balance is correct for the end of the day
+                auto balanceAfterTransaction = balance(account.id(), it.key());
+                if (balanceAfterTransaction == it.value()) {
+                    continue;
+                }
+
+                // look for the last transaction which results in the balance of the statement
+                const auto ids = sharesByTransaction.keys();
+                for (int i = ids.count() - 1; i >= 0; --i) {
+                    balanceAfterTransaction -= sharesByTransaction.value(ids.at(i));
+                    if (balanceAfterTransaction == it.value()) {
+                        account.addStatementBalance(it.key(),
+                                                    it.value(),
+                                                    (i == 0) ? MyMoneyAccount::statementBalanceWithoutTransaction() : ids.at(i - 1));
+                        accountChanged = true;
+                        ++problemCount;
+                        rc << i18n("* Problem with account '%1'", account.name());
+                        rc << i18n("  * The statement balance of %1 is shown after transactions entered later at the same day.",
+                                   QLocale().toString(it.key(), QLocale::ShortFormat));
+                        rc << i18n("    It will be moved behind the last transaction it covers.");
+                        break;
+                    }
+                }
+            }
+            if (accountChanged) {
+                modifyAccount(account);
+            }
+        }
+    }
+
     // add more checks here
 
     if (problemCount == 0 && unfixedCount == 0) {

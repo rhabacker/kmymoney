@@ -40,6 +40,7 @@ private Q_SLOTS:
     void reconciliationHistoryIsNotStoredInKvp();
     void addStatementBalance();
     void statementBalanceHistoryEquality();
+    void statementBalanceTransactionId();
     void testHasOnlineMapping();
     void testBudgetOptions();
     void testBalanceFactor();

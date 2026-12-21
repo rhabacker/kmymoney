@@ -124,6 +124,36 @@ inline void historyToPairs(QMap<QString, QString>& pairs, const QString& key, co
 }
 
 /**
+ * Same as historyToPairs() for the statement balance history. An entry
+ * has the form "date:amount" or, if the id of the last transaction covered
+ * by the balance is known, "date:amount:transactionId".
+ */
+inline void statementBalanceHistoryToPairs(QMap<QString, QString>& pairs, const MyMoneyAccount& account)
+{
+    QStringList entries;
+    const auto history = account.statementBalanceHistory();
+    const auto transactionIds = account.statementBalanceTransactionIds();
+    for (auto it = history.cbegin(); it != history.cend(); ++it) {
+        auto entry = QStringLiteral("%1:%2").arg(it.key().toString(Qt::ISODate), it.value().toString());
+        const auto transactionId = transactionIds.value(it.key());
+        if (!transactionId.isEmpty()) {
+            entry.append(QLatin1Char(':')).append(transactionId);
+        }
+        entries << entry;
+    }
+    const auto leftover = pairs.value(statementBalanceHistoryKey);
+    if (!leftover.isEmpty()) {
+        entries << leftover;
+    }
+
+    if (entries.isEmpty()) {
+        pairs.remove(statementBalanceHistoryKey);
+    } else {
+        pairs.insert(statementBalanceHistoryKey, entries.join(QLatin1Char(';')));
+    }
+}
+
+/**
  * Returns the key value pairs to be written for @a account: the pairs of
  * the account plus the serialized reconciliation and statement balance history.
  */
@@ -131,7 +161,7 @@ inline QMap<QString, QString> accountPairsForStorage(const MyMoneyAccount& accou
 {
     auto pairs = account.pairs();
     historyToPairs(pairs, reconciliationHistoryKey, account.reconciliationHistory());
-    historyToPairs(pairs, statementBalanceHistoryKey, account.statementBalanceHistory());
+    statementBalanceHistoryToPairs(pairs, account);
     return pairs;
 }
 
@@ -170,6 +200,40 @@ inline void historyFromPairs(MyMoneyAccount& account, const QString& key, bool (
 }
 
 /**
+ * Same as historyFromPairs() for the statement balance history, which
+ * may have the id of a transaction as third part of an entry.
+ */
+inline void statementBalanceHistoryFromPairs(MyMoneyAccount& account)
+{
+    const auto value = account.value(statementBalanceHistoryKey);
+    if (value.isEmpty()) {
+        return;
+    }
+
+    static const QRegularExpression amountRe(QStringLiteral("^-?\\d+(/\\d+)?$"));
+    static const QRegularExpression transactionIdRe(QStringLiteral("^(-|[A-Za-z0-9_]+)$"));
+    QStringList leftover;
+    const auto entries = value.split(QLatin1Char(';'), Qt::SkipEmptyParts);
+    for (const auto& entry : entries) {
+        const auto parts = entry.split(QLatin1Char(':'));
+        const auto partCount = parts.count();
+        const auto date = ((partCount == 2) || (partCount == 3)) ? QDate::fromString(parts[0], Qt::ISODate) : QDate();
+        if (date.isValid() && amountRe.match(parts[1]).hasMatch() && ((partCount == 2) || transactionIdRe.match(parts[2]).hasMatch())) {
+            account.addStatementBalance(date, MyMoneyMoney(parts[1]), (partCount == 3) ? parts[2] : QString());
+        } else {
+            qDebug() << "Invalid" << statementBalanceHistoryKey << "entry" << entry << "of account" << account.id();
+            leftover << entry;
+        }
+    }
+
+    if (leftover.isEmpty()) {
+        account.deletePair(statementBalanceHistoryKey);
+    } else {
+        account.setValue(statementBalanceHistoryKey, leftover.join(QLatin1Char(';')));
+    }
+}
+
+/**
  * Moves the reconciliation and statement balance history from the key value
  * pairs of @a account into the account. Call this right after the pairs have
  * been set.
@@ -177,7 +241,7 @@ inline void historyFromPairs(MyMoneyAccount& account, const QString& key, bool (
 inline void accountHistoriesFromPairs(MyMoneyAccount& account)
 {
     historyFromPairs(account, reconciliationHistoryKey, &MyMoneyAccount::addReconciliation);
-    historyFromPairs(account, statementBalanceHistoryKey, &MyMoneyAccount::addStatementBalance);
+    statementBalanceHistoryFromPairs(account);
 }
 
 #if 0

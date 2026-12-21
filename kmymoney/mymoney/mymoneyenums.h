@@ -770,6 +770,7 @@ enum Roles {
     LastReconciliationRole, // set for the last reconciliation of an account
     ReconciliationBackgroundRole, // the background color for the current reconciliation entry
     ReconciliationTypeRole, // the reconciliation type
+    ReconciliationTransactionIdRole, // the id of the last transaction covered by a statement balance
 
     // General state
     ClosedRole,

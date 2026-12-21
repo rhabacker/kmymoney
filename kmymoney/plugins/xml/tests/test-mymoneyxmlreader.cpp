@@ -836,7 +836,7 @@ void MyMoneyXmlReaderTest::testReadStatementBalances()
         "name=\"With history\" number=\"\" opened=\"2024-01-01\" parentaccount=\"AStd::Asset\" type=\"1\">"
         "<STATEMENTBALANCES>"
         "<STATEMENTBALANCE date=\"2024-01-03\" value=\"222/1\"/>"
-        "<STATEMENTBALANCE date=\"2024-01-04\" value=\"-179/1\"/>"
+        "<STATEMENTBALANCE date=\"2024-01-04\" value=\"-179/1\" transaction=\"T000000000000000012\"/>"
         "</STATEMENTBALANCES>"
         "<KEYVALUEPAIRS>"
         "<PAIR key=\"lastImportedTransactionDate\" value=\"2024-01-04\"/>"
@@ -856,6 +856,8 @@ void MyMoneyXmlReaderTest::testReadStatementBalances()
     QCOMPARE(history.count(), 2);
     QCOMPARE(history.value(QDate(2024, 1, 3)).toDouble(), MyMoneyMoney(222, 1).toDouble());
     QCOMPARE(history.value(QDate(2024, 1, 4)).toDouble(), MyMoneyMoney(-179, 1).toDouble());
+    QVERIFY(acc1.statementBalanceTransactionIds().value(QDate(2024, 1, 3)).isEmpty());
+    QCOMPARE(acc1.statementBalanceTransactionIds().value(QDate(2024, 1, 4)), QLatin1String("T000000000000000012"));
     // the other values of the account are not affected
     QCOMPARE(acc1.value(QLatin1String("lastStatementBalance")), QLatin1String("-179/1"));
     QCOMPARE(acc1.value(QLatin1String("lastImportedTransactionDate")), QLatin1String("2024-01-04"));

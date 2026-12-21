@@ -483,13 +483,7 @@ bool MyMoneyStatementReader::import(const MyMoneyStatement& _statement)
     const auto previousStatementEndDate = QDate::fromString(d->m_account.value("lastImportedTransactionDate"), Qt::ISODate);
     const auto previousStatementBalance = MyMoneyMoney(d->m_account.value("lastStatementBalance"));
 
-    // Update statement balance history, but only for a statement
-    // that has a date and a balance (the balance is auto calculated
-    // if the statement does not provide one)
     bool accountChanged = false;
-    if (statementEndDate.isValid() && !statementBalance.isAutoCalc()) {
-        accountChanged = d->m_account.addStatementBalance(statementEndDate, statementBalance);
-    }
 
     // in case balance or date differs
     if ((previousStatementBalance != statementBalance) || (previousStatementEndDate != statementEndDate)) {
@@ -591,6 +585,35 @@ bool MyMoneyStatementReader::import(const MyMoneyStatement& _statement)
                 m_userAbort = true;
             else
                 qDebug("Caught exception from processPriceEntry() not caused by USERABORT: %s", e.what());
+        }
+    }
+
+    // Update the statement balance history, but only for a statement that has
+    // a date and a balance (the balance is auto calculated if the statement does
+    // not provide one). This is done after the transactions have been processed to
+    // be able to record the last transaction of that day covered by the balance.
+    if (!m_userAbort && statementEndDate.isValid() && !statementBalance.isAutoCalc()) {
+        try {
+            auto file = MyMoneyFile::instance();
+            auto account = file->account(d->m_account.id());
+
+            auto lastTransactionId = MyMoneyAccount::statementBalanceWithoutTransaction();
+            MyMoneyTransactionFilter filter(account.id());
+            filter.setDateFilter(statementEndDate, statementEndDate);
+            QList<MyMoneyTransaction> transactionsOfDay;
+            file->transactionList(transactionsOfDay, filter);
+            for (const auto& transaction : transactionsOfDay) {
+                if (transaction.id() > lastTransactionId) {
+                    lastTransactionId = transaction.id();
+                }
+            }
+
+            if (account.addStatementBalance(statementEndDate, statementBalance, lastTransactionId)) {
+                file->modifyAccount(account);
+                d->m_account = account;
+            }
+        } catch (const MyMoneyException&) {
+            qDebug("Updating statement balance history in MyMoneyStatementReader::import failed");
         }
     }
 

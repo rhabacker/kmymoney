@@ -69,6 +69,7 @@ public:
         m_fraction = right.m_fraction;
         m_reconciliationHistory = right.m_reconciliationHistory;
         m_statementBalanceHistory = right.m_statementBalanceHistory;
+        m_statementBalanceTransactions = right.m_statementBalanceTransactions;
         return *this;
     }
 
@@ -176,6 +177,7 @@ public:
     QMap<QDate, MyMoneyMoney> m_reconciliationHistory;
 
     QMap<QDate, MyMoneyMoney> m_statementBalanceHistory;
+    QMap<QDate, QString> m_statementBalanceTransactions; ///< id of the last transaction covered by a statement balance
 };
 
 #endif

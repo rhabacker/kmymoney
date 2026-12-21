@@ -109,3 +109,29 @@ void SqlHistoryKvpTest::testRoundTrip()
     QCOMPARE(target.pairs().count(), 1);
     QCOMPARE(target.value(QLatin1String("iban")), QLatin1String("IBAN"));
 }
+
+void SqlHistoryKvpTest::testStatementBalanceTransactionId()
+{
+    MyMoneyAccount source;
+    QVERIFY(source.addStatementBalance(QDate(2024, 1, 3), MyMoneyMoney(222, 1)));
+    QVERIFY(source.addStatementBalance(QDate(2024, 1, 4), MyMoneyMoney(-179, 1), QLatin1String("T000000000000000012")));
+    QVERIFY(source.addStatementBalance(QDate(2024, 1, 5), MyMoneyMoney(5, 1), MyMoneyAccount::statementBalanceWithoutTransaction()));
+
+    const auto pairs = accountPairsForStorage(source);
+    QCOMPARE(pairs.value(QLatin1String("statementBalanceHistory")),
+             QLatin1String("2024-01-03:222/1;2024-01-04:-179/1:T000000000000000012;2024-01-05:5/1:-"));
+
+    MyMoneyAccount target;
+    target.setPairs(pairs);
+    accountHistoriesFromPairs(target);
+    QVERIFY(target.statementBalanceHistory() == source.statementBalanceHistory());
+    QVERIFY(target.statementBalanceTransactionIds() == source.statementBalanceTransactionIds());
+    QVERIFY(target.pairs().isEmpty());
+
+    // an entry with a malformed transaction id is not lost
+    MyMoneyAccount broken;
+    broken.setValue(QLatin1String("statementBalanceHistory"), QLatin1String("2024-01-03:222/1:T 1;2024-01-04:1/1:T1:T2"));
+    accountHistoriesFromPairs(broken);
+    QVERIFY(broken.statementBalanceHistory().isEmpty());
+    QCOMPARE(broken.value(QLatin1String("statementBalanceHistory")), QLatin1String("2024-01-03:222/1:T 1;2024-01-04:1/1:T1:T2"));
+}

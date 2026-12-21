@@ -464,6 +464,39 @@ void MyMoneyAccountTest::statementBalanceHistoryEquality()
     QVERIFY(d == a);
 }
 
+void MyMoneyAccountTest::statementBalanceTransactionId()
+{
+    MyMoneyAccount a;
+    const QDate date(2011, 1, 2);
+
+    QVERIFY(a.addStatementBalance(date, MyMoneyMoney(123, 100)));
+    QVERIFY(a.statementBalanceTransactionIds().isEmpty());
+
+    // the same balance with a transaction is a change
+    QVERIFY(a.addStatementBalance(date, MyMoneyMoney(123, 100), QLatin1String("T000000000000000005")));
+    QCOMPARE(a.statementBalanceTransactionIds().value(date), QLatin1String("T000000000000000005"));
+    QCOMPARE(a.statementBalanceHistory().count(), 1);
+
+    // and the same again is not
+    QVERIFY(!a.addStatementBalance(date, MyMoneyMoney(123, 100), QLatin1String("T000000000000000005")));
+
+    // a changed balance without transaction removes the stale reference
+    QVERIFY(a.addStatementBalance(date, MyMoneyMoney(456, 100)));
+    QVERIFY(a.statementBalanceTransactionIds().isEmpty());
+
+    // the transaction is part of the comparison and copied with the account
+    MyMoneyAccount b;
+    QVERIFY(b.addStatementBalance(date, MyMoneyMoney(456, 100), MyMoneyAccount::statementBalanceWithoutTransaction()));
+    QVERIFY(!(a == b));
+    QVERIFY(a.addStatementBalance(date, MyMoneyMoney(456, 100), MyMoneyAccount::statementBalanceWithoutTransaction()));
+    QVERIFY(a == b);
+    MyMoneyAccount c(a);
+    QCOMPARE(c.statementBalanceTransactionIds().value(date), MyMoneyAccount::statementBalanceWithoutTransaction());
+
+    // it sorts before any transaction id
+    QVERIFY(MyMoneyAccount::statementBalanceWithoutTransaction() < QLatin1String("T000000000000000001"));
+}
+
 void MyMoneyAccountTest::testHasOnlineMapping()
 {
     MyMoneyAccount a;

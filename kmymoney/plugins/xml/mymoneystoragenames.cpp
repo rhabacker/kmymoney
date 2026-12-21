@@ -322,6 +322,7 @@ QString attributeName(Attribute::StatementBalance attributeID)
     static const QHash<Attribute::StatementBalance, QString> attributeNames{
         {Attribute::StatementBalance::Date, QStringLiteral("date")},
         {Attribute::StatementBalance::Amount, QStringLiteral("value")},
+        {Attribute::StatementBalance::Transaction, QStringLiteral("transaction")},
     };
     return attributeNames.value(attributeID);
 }

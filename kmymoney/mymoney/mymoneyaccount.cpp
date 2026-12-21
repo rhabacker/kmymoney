@@ -241,7 +241,8 @@ bool MyMoneyAccount::operator==(const MyMoneyAccount& right) const
             && (d->m_parentAccount == d2->m_parentAccount)
             && (d->m_currencyId == d2->m_currencyId)
             && (d->m_institution == d2->m_institution)
-            && (d->m_statementBalanceHistory == d2->m_statementBalanceHistory));
+            && (d->m_statementBalanceHistory == d2->m_statementBalanceHistory)
+            && (d->m_statementBalanceTransactions == d2->m_statementBalanceTransactions));
     // clang-format on
 }
 
@@ -609,15 +610,33 @@ QMap<QDate, MyMoneyMoney> MyMoneyAccount::statementBalanceHistory() const
     return d->m_statementBalanceHistory;
 }
 
-bool MyMoneyAccount::addStatementBalance(const QDate& date, const MyMoneyMoney& amount)
+QMap<QDate, QString> MyMoneyAccount::statementBalanceTransactionIds() const
+{
+    Q_D(const MyMoneyAccount);
+    return d->m_statementBalanceTransactions;
+}
+
+QString MyMoneyAccount::statementBalanceWithoutTransaction()
+{
+    // sorts before the ids of all transactions
+    return QStringLiteral("-");
+}
+
+bool MyMoneyAccount::addStatementBalance(const QDate& date, const MyMoneyMoney& amount, const QString& transactionId)
 {
     Q_D(MyMoneyAccount);
 
     if (!date.isValid())
         return false;
 
-    if (!d->m_statementBalanceHistory.contains(date) || d->m_statementBalanceHistory[date] != amount) {
+    if (!d->m_statementBalanceHistory.contains(date) || d->m_statementBalanceHistory[date] != amount
+        || d->m_statementBalanceTransactions.value(date) != transactionId) {
         d->m_statementBalanceHistory[date] = amount;
+        if (transactionId.isEmpty()) {
+            d->m_statementBalanceTransactions.remove(date);
+        } else {
+            d->m_statementBalanceTransactions[date] = transactionId;
+        }
         return true;
     } else
         return false;

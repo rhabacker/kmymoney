@@ -180,6 +180,7 @@ void ReconciliationModel::doLoad()
         }
 
         const auto statementBalanceHistory = account.statementBalanceHistory();
+        const auto statementBalanceTransactions = account.statementBalanceTransactionIds();
         if (!statementBalanceHistory.isEmpty()) {
             const auto& accountId = account.id();
             const auto rows = statementBalanceHistory.count();
@@ -194,7 +195,8 @@ void ReconciliationModel::doLoad()
                                           *it,
                                           ((row + 1) < rows) ? eMyMoney::Model::StdFilter : eMyMoney::Model::DontFilterLast,
                                           false,
-                                          ReconciliationEntry::Type::StatementBalance);
+                                          ReconciliationEntry::Type::StatementBalance,
+                                          statementBalanceTransactions.value(it.key()));
                 static_cast<TreeItem<ReconciliationEntry>*>(index(row, 0).internalPointer())->dataRef() = entry;
                 ++row;
             }
@@ -295,6 +297,9 @@ QVariant ReconciliationModel::data(const QModelIndex& idx, int role) const
 
     case eMyMoney::Model::ReconciliationTypeRole:
         return QVariant::fromValue(reconciliationEntry.type());
+
+    case eMyMoney::Model::ReconciliationTransactionIdRole:
+        return reconciliationEntry.transactionId();
 
     case eMyMoney::Model::ReconciliationBalanceRole:
         return d->formatValue(reconciliationEntry.accountId(), reconciliationEntry.amount());

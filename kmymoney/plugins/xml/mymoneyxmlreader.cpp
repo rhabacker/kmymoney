@@ -663,7 +663,8 @@ public:
             if (m_reader->name() == elementName(Element::Account::StatementBalanceEntry)) {
                 const auto date = readDateAttribute(attributeName(Attribute::StatementBalance::Date));
                 const auto balance = MyMoneyMoney(readStringAttribute(attributeName(Attribute::StatementBalance::Amount)));
-                m_account.addStatementBalance(date, balance);
+                const auto transactionId = readStringAttribute(attributeName(Attribute::StatementBalance::Transaction));
+                m_account.addStatementBalance(date, balance, transactionId);
             }
             m_reader->skipCurrentElement();
         }

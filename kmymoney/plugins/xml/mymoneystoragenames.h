@@ -216,6 +216,7 @@ enum class Reconciliation {
 enum class StatementBalance {
     Date,
     Amount,
+    Transaction,
 };
 
 enum class Payee {
